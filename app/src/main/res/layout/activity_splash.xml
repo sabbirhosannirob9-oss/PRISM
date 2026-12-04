@@ -1,0 +1,6 @@
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:background="#070D1B">
+    <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center" android:gravity="center" android:orientation="vertical">
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="PRISM" android:textColor="#70E8FF" android:textSize="38sp" android:textStyle="bold" android:letterSpacing="0.18"/>
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:text="CONNECT BEYOND COMMUNICATION" android:textColor="#9EADC1" android:textSize="10sp" android:letterSpacing="0.12"/>
+    </LinearLayout>
+</FrameLayout>
