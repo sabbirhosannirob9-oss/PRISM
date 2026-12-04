@@ -3,7 +3,7 @@ package com.prism.intelligence;
 public final class PrismConfig {
     private PrismConfig() {}
     public static final String SUPABASE_URL = "https://tmqmpqkbgwileouiglpi.supabase.co";
-    public static final String SUPABASE_PUBLISHABLE_KEY = "sb_publishable_73k9ir1Kss7rTRAJJytDEWA_GYrhqMas";
+    public static final String SUPABASE_PUBLISHABLE_KEY = "sb_publishable_73k9ir1Kss7rTRAJytDEWA_GYrhqMas";
     public static final String CLOUDINARY_CLOUD = "awxusvtg";
     public static final String CLOUDINARY_PRESET = "prism_unsigned";
     public static final String CLOUDINARY_FOLDER = "prism";
