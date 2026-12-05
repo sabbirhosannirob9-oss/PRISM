@@ -3,6 +3,7 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <application android:allowBackup="false" android:label="PRISM" android:icon="@drawable/icon" android:theme="@style/PrismTheme" android:usesCleartextTraffic="false">
+        <activity android:name=".ComposeActivity" android:exported="false" />
         <activity android:name=".MainActivity" android:exported="false"/>
         <activity android:name=".AuthActivity" android:exported="false"/>
         <activity android:name=".OnboardingActivity" android:exported="false"/>
