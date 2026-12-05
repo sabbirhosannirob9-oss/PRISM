@@ -1,25 +1,24 @@
 
 package com.prism.intelligence
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.style.TextOverflow
 
 private enum class PrismScreen {
-    HOME,
-    CREATE,
-    PROFILE
+    HOME, CREATE, PROFILE
 }
 
 @Composable
@@ -28,8 +27,7 @@ fun PrismRoot(
     auth: PrismAuth,
     onSignOut: () -> Unit
 ) {
-
-    var currentScreen by remember {
+    var screen by remember {
         mutableStateOf(PrismScreen.HOME)
     }
 
@@ -41,11 +39,11 @@ fun PrismRoot(
         mutableStateOf(false)
     }
 
-    var message by remember {
+    var postText by remember {
         mutableStateOf("")
     }
 
-    var postText by remember {
+    var message by remember {
         mutableStateOf("")
     }
 
@@ -58,7 +56,7 @@ fun PrismRoot(
             if (success) {
                 posts = result
                 message = if (result.isEmpty()) {
-                    "No posts yet. Start the conversation."
+                    "No posts yet. Be the first to share something."
                 } else {
                     info
                 }
@@ -79,44 +77,25 @@ fun PrismRoot(
                 containerColor = SurfaceCard,
                 contentColor = PrimaryText
             ) {
-
                 NavigationBarItem(
-                    selected = currentScreen == PrismScreen.HOME,
-                    onClick = {
-                        currentScreen = PrismScreen.HOME
-                    },
-                    icon = {
-                        Text("⌂", fontSize = 23.sp)
-                    },
-                    label = {
-                        Text("Home")
-                    }
+                    selected = screen == PrismScreen.HOME,
+                    onClick = { screen = PrismScreen.HOME },
+                    icon = { Text("⌂", fontSize = 22.sp) },
+                    label = { Text("Home") }
                 )
 
                 NavigationBarItem(
-                    selected = currentScreen == PrismScreen.CREATE,
-                    onClick = {
-                        currentScreen = PrismScreen.CREATE
-                    },
-                    icon = {
-                        Text("+", fontSize = 23.sp)
-                    },
-                    label = {
-                        Text("Create")
-                    }
+                    selected = screen == PrismScreen.CREATE,
+                    onClick = { screen = PrismScreen.CREATE },
+                    icon = { Text("+", fontSize = 22.sp) },
+                    label = { Text("Create") }
                 )
 
                 NavigationBarItem(
-                    selected = currentScreen == PrismScreen.PROFILE,
-                    onClick = {
-                        currentScreen = PrismScreen.PROFILE
-                    },
-                    icon = {
-                        Text("○", fontSize = 23.sp)
-                    },
-                    label = {
-                        Text("Profile")
-                    }
+                    selected = screen == PrismScreen.PROFILE,
+                    onClick = { screen = PrismScreen.PROFILE },
+                    icon = { Text("○", fontSize = 22.sp) },
+                    label = { Text("Profile") }
                 )
             }
         }
@@ -133,34 +112,39 @@ fun PrismRoot(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 20.dp, vertical = 18.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-
                 Column {
                     Text(
-                        text = "PRISM",
+                        "PRISM",
+                        color = PrimaryText,
                         fontSize = 25.sp,
                         fontWeight = FontWeight.ExtraBold,
-                        color = PrimaryText,
                         letterSpacing = 3.sp
                     )
 
                     Text(
-                        text = "Connect Beyond Communication",
-                        fontSize = 11.sp,
-                        color = SecondaryText
+                        "Connect Beyond Communication",
+                        color = SecondaryText,
+                        fontSize = 11.sp
                     )
                 }
 
-                Text(
-                    text = "●",
-                    color = Teal,
-                    fontSize = 15.sp
-                )
+                Surface(
+                    shape = CircleShape,
+                    color = Teal.copy(alpha = 0.15f)
+                ) {
+                    Text(
+                        "●",
+                        color = Teal,
+                        modifier = Modifier.padding(9.dp),
+                        fontSize = 12.sp
+                    )
+                }
             }
 
-            when (currentScreen) {
+            when (screen) {
 
                 PrismScreen.HOME -> {
 
@@ -171,24 +155,18 @@ fun PrismRoot(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-
                         Text(
-                            text = "Your Feed",
+                            "Your Feed",
                             color = PrimaryText,
                             fontSize = 21.sp,
                             fontWeight = FontWeight.Bold
                         )
 
                         TextButton(
-                            onClick = {
-                                refreshFeed()
-                            },
+                            onClick = { refreshFeed() },
                             enabled = !loading
                         ) {
-                            Text(
-                                "Refresh",
-                                color = Teal
-                            )
+                            Text("Refresh", color = Teal)
                         }
                     }
 
@@ -204,7 +182,7 @@ fun PrismRoot(
 
                     if (message.isNotBlank()) {
                         Text(
-                            text = message,
+                            message,
                             color = SecondaryText,
                             fontSize = 12.sp,
                             modifier = Modifier.padding(
@@ -222,12 +200,10 @@ fun PrismRoot(
                         ),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-
                         items(
                             items = posts,
                             key = { it.id }
                         ) { post ->
-
                             PostCard(post)
                         }
                     }
@@ -240,29 +216,26 @@ fun PrismRoot(
                             .fillMaxSize()
                             .padding(20.dp)
                     ) {
-
                         Text(
-                            text = "Create a post",
+                            "Create a post",
                             color = PrimaryText,
                             fontSize = 23.sp,
                             fontWeight = FontWeight.Bold
                         )
 
-                        Spacer(modifier = Modifier.height(8.dp))
+                        Spacer(Modifier.height(8.dp))
 
                         Text(
-                            text = "Share your thoughts with the PRISM community.",
+                            "Share your thoughts with the PRISM community.",
                             color = SecondaryText,
                             fontSize = 13.sp
                         )
 
-                        Spacer(modifier = Modifier.height(24.dp))
+                        Spacer(Modifier.height(22.dp))
 
                         OutlinedTextField(
                             value = postText,
-                            onValueChange = {
-                                postText = it
-                            },
+                            onValueChange = { postText = it },
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .heightIn(min = 160.dp),
@@ -281,7 +254,7 @@ fun PrismRoot(
                             )
                         )
 
-                        Spacer(modifier = Modifier.height(18.dp))
+                        Spacer(Modifier.height(18.dp))
 
                         Button(
                             onClick = {
@@ -294,7 +267,7 @@ fun PrismRoot(
 
                                     if (success) {
                                         postText = ""
-                                        currentScreen = PrismScreen.HOME
+                                        screen = PrismScreen.HOME
                                         refreshFeed()
                                     }
                                 }
@@ -309,7 +282,6 @@ fun PrismRoot(
                                 contentColor = Color.White
                             )
                         ) {
-
                             if (loading) {
                                 CircularProgressIndicator(
                                     modifier = Modifier.size(20.dp),
@@ -325,10 +297,9 @@ fun PrismRoot(
                         }
 
                         if (message.isNotBlank()) {
-                            Spacer(modifier = Modifier.height(12.dp))
-
+                            Spacer(Modifier.height(12.dp))
                             Text(
-                                text = message,
+                                message,
                                 color = SecondaryText,
                                 fontSize = 13.sp
                             )
@@ -338,44 +309,70 @@ fun PrismRoot(
 
                 PrismScreen.PROFILE -> {
 
+                    val context =
+                        androidx.compose.ui.platform.LocalContext.current
+
+                    val prefs = remember {
+                        context.getSharedPreferences(
+                            PrismConfig.PREFS,
+                            android.content.Context.MODE_PRIVATE
+                        )
+                    }
+
+                    val email = prefs.getString(
+                        PrismConfig.USER_EMAIL,
+                        "PRISM Member"
+                    ).orEmpty()
+
+                    val userId = prefs.getString(
+                        PrismConfig.USER_ID,
+                        ""
+                    ).orEmpty()
+
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
                             .padding(20.dp)
                     ) {
-
                         Text(
-                            text = "Your Profile",
+                            "Your Profile",
                             color = PrimaryText,
                             fontSize = 23.sp,
                             fontWeight = FontWeight.Bold
                         )
 
-                        Spacer(modifier = Modifier.height(24.dp))
+                        Spacer(Modifier.height(22.dp))
 
-                        val prefs = androidx.compose.ui.platform.LocalContext.current
-                            .getSharedPreferences(
-                                PrismConfig.PREFS,
-                                android.content.Context.MODE_PRIVATE
-                            )
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            color = SurfaceCard,
+                            shape = RoundedCornerShape(18.dp),
+                            border = BorderStroke(1.dp, SurfaceBorder)
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(18.dp)
+                            ) {
+                                Text(
+                                    email,
+                                    color = PrimaryText,
+                                    fontSize = 16.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
 
-                        val email = prefs.getString(
-                            PrismConfig.USER_EMAIL,
-                            "PRISM Member"
-                        ).orEmpty()
+                                Spacer(Modifier.height(8.dp))
 
-                        Text(
-                            text = email,
-                            color = SecondaryText,
-                            fontSize = 15.sp
-                        )
+                                Text(
+                                    "PRISM ID: $userId",
+                                    color = SecondaryText,
+                                    fontSize = 11.sp
+                                )
+                            }
+                        }
 
-                        Spacer(modifier = Modifier.height(28.dp))
+                        Spacer(Modifier.height(24.dp))
 
                         OutlinedButton(
-                            onClick = {
-                                onSignOut()
-                            },
+                            onClick = onSignOut,
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(14.dp)
                         ) {
@@ -400,30 +397,24 @@ private fun PostCard(post: PrismPost) {
         colors = CardDefaults.cardColors(
             containerColor = SurfaceCard
         ),
-        border = androidx.compose.foundation.BorderStroke(
-            1.dp,
-            SurfaceBorder
-        )
+        border = BorderStroke(1.dp, SurfaceBorder)
     ) {
-
         Column(
             modifier = Modifier.padding(16.dp)
         ) {
-
             Row(
                 verticalAlignment = Alignment.CenterVertically
             ) {
-
                 Surface(
                     modifier = Modifier.size(40.dp),
-                    shape = RoundedCornerShape(50),
+                    shape = CircleShape,
                     color = SurfaceBorder
                 ) {
                     Box(
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = "P",
+                            "P",
                             color = Teal,
                             fontWeight = FontWeight.Bold,
                             fontSize = 18.sp
@@ -431,28 +422,28 @@ private fun PostCard(post: PrismPost) {
                     }
                 }
 
-                Spacer(modifier = Modifier.width(10.dp))
+                Spacer(Modifier.width(10.dp))
 
                 Column {
                     Text(
-                        text = "PRISM Member",
+                        "PRISM Member",
                         color = PrimaryText,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 14.sp
                     )
 
                     Text(
-                        text = post.userId.take(12),
+                        post.authorId.take(12),
                         color = SecondaryText,
                         fontSize = 10.sp
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(Modifier.height(16.dp))
 
             Text(
-                text = post.content,
+                post.body,
                 color = PrimaryText,
                 fontSize = 15.sp,
                 lineHeight = 23.sp
