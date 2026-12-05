@@ -1,4 +1,5 @@
- plugins {
+
+plugins {
     id 'com.android.application'
     id 'com.google.gms.google-services'
     id 'org.jetbrains.kotlin.android'
@@ -33,13 +34,19 @@ android {
 }
 
 dependencies {
-    // Jetpack Compose
+
+    // Compose
     implementation platform('androidx.compose:compose-bom:2024.12.01')
     implementation 'androidx.activity:activity-compose:1.9.3'
+    implementation 'androidx.activity:activity-ktx:1.9.3'
+
     implementation 'androidx.compose.ui:ui'
     implementation 'androidx.compose.ui:ui-tooling-preview'
     implementation 'androidx.compose.material3:material3'
     implementation 'androidx.compose.material:material-icons-extended'
+
+    // Navigation
+    implementation 'androidx.navigation:navigation-compose:2.8.5'
 
     // Lifecycle
     implementation 'androidx.lifecycle:lifecycle-process:2.8.7'
@@ -49,7 +56,7 @@ dependencies {
     implementation platform('com.google.firebase:firebase-bom:33.5.1')
     implementation 'com.google.firebase:firebase-messaging'
 
-    // Existing REST / JSON support
+    // Android Core
     implementation 'androidx.core:core:1.12.0'
 
     // Debug
