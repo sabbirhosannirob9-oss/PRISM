@@ -1,22 +1,26 @@
+
 package com.prism.intelligence
 
 import android.content.Context
+import android.os.Handler
+import android.os.Looper
 import org.json.JSONObject
+import java.io.OutputStreamWriter
 import java.net.HttpURLConnection
 import java.net.URL
-import java.io.OutputStreamWriter
 import java.util.concurrent.Executors
 
 class PrismAuth(context: Context) {
 
-    private val appContext = context.applicationContext
+    private val app = context.applicationContext
 
-    private val prefs = appContext.getSharedPreferences(
+    private val prefs = app.getSharedPreferences(
         PrismConfig.PREFS,
         Context.MODE_PRIVATE
     )
 
     private val executor = Executors.newSingleThreadExecutor()
+    private val main = Handler(Looper.getMainLooper())
 
     fun signIn(
         email: String,
@@ -24,7 +28,7 @@ class PrismAuth(context: Context) {
         callback: (Boolean, String) -> Unit
     ) {
         val body = JSONObject()
-            .put("email", email)
+            .put("email", email.trim())
             .put("password", password)
 
         request(
@@ -41,11 +45,11 @@ class PrismAuth(context: Context) {
         callback: (Boolean, String) -> Unit
     ) {
         val metadata = JSONObject()
-            .put("username", username)
-            .put("display_name", username)
+            .put("username", username.trim())
+            .put("display_name", username.trim())
 
         val body = JSONObject()
-            .put("email", email)
+            .put("email", email.trim())
             .put("password", password)
             .put("data", metadata)
 
@@ -90,9 +94,7 @@ class PrismAuth(context: Context) {
                     "Bearer ${PrismConfig.SUPABASE_PUBLISHABLE_KEY}"
                 )
 
-                OutputStreamWriter(
-                    connection.outputStream
-                ).use {
+                OutputStreamWriter(connection.outputStream).use {
                     it.write(body.toString())
                 }
 
@@ -104,17 +106,18 @@ class PrismAuth(context: Context) {
                     connection.errorStream
                 }
 
-                val response = stream.bufferedReader().use {
+                val response = stream?.bufferedReader()?.use {
                     it.readText()
-                }
+                }.orEmpty()
 
-                val result = JSONObject(response)
+                val result = JSONObject(
+                    response.ifBlank { "{}" }
+                )
 
                 if (code in 200..299) {
 
                     val access = result.optString("access_token")
                     val refresh = result.optString("refresh_token")
-
                     val user = result.optJSONObject("user")
                     val userId = user?.optString("id").orEmpty()
 
@@ -124,15 +127,19 @@ class PrismAuth(context: Context) {
                             .putString(PrismConfig.ACCESS_TOKEN, access)
                             .putString(PrismConfig.REFRESH_TOKEN, refresh)
                             .putString(PrismConfig.USER_ID, userId)
-                            .putString(PrismConfig.USER_EMAIL, body.optString("email"))
+                            .putString(
+                                PrismConfig.USER_EMAIL,
+                                body.optString("email")
+                            )
                             .apply()
 
-                        callback(true, "Welcome to PRISM.")
+                        deliver(callback, true, "Welcome to PRISM.")
 
                     } else {
-                        callback(
+                        deliver(
+                            callback,
                             true,
-                            "Account created. Please confirm your email and sign in."
+                            "Check your email to confirm your account, then sign in."
                         )
                     }
 
@@ -149,12 +156,13 @@ class PrismAuth(context: Context) {
                         )
                     )
 
-                    callback(false, message)
+                    deliver(callback, false, message)
                 }
 
             } catch (e: Exception) {
 
-                callback(
+                deliver(
+                    callback,
                     false,
                     "Connection failed. Check your internet connection."
                 )
@@ -165,11 +173,28 @@ class PrismAuth(context: Context) {
         }
     }
 
+    private fun deliver(
+        callback: (Boolean, String) -> Unit,
+        success: Boolean,
+        message: String
+    ) {
+        main.post {
+            callback(success, message)
+        }
+    }
+
     fun isLoggedIn(): Boolean {
-        return !prefs.getString(
+        val access = prefs.getString(
             PrismConfig.ACCESS_TOKEN,
             ""
-        ).isNullOrBlank()
+        ).orEmpty()
+
+        val refresh = prefs.getString(
+            PrismConfig.REFRESH_TOKEN,
+            ""
+        ).orEmpty()
+
+        return access.isNotBlank() && refresh.isNotBlank()
     }
 
     fun signOut() {
@@ -178,6 +203,7 @@ class PrismAuth(context: Context) {
             .remove(PrismConfig.REFRESH_TOKEN)
             .remove(PrismConfig.USER_ID)
             .remove(PrismConfig.USER_EMAIL)
+            .remove("registered_fcm_token")
             .apply()
     }
 }
