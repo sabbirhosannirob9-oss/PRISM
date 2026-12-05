@@ -7,22 +7,26 @@ import org.json.JSONObject
 
 data class PrismPost(
     val id: String,
-    val userId: String,
-    val content: String,
+    val authorId: String,
+    val body: String,
+    val visibility: String,
     val createdAt: String
 )
 
 class PrismRepository(context: Context) {
 
-    private val appContext = context.applicationContext
+    private val app = context.applicationContext
 
-    fun loadFeed(callback: (Boolean, List<PrismPost>, String) -> Unit) {
+    fun loadFeed(
+        callback: (Boolean, List<PrismPost>, String) -> Unit
+    ) {
 
         val path =
-            "posts?select=id,user_id,content,created_at&order=created_at.desc&limit=30"
+            "posts?select=id,author_id,body,visibility,created_at" +
+            "&order=created_at.desc&limit=30"
 
         PrismApi.get(
-            appContext,
+            app,
             path,
             PrismApi.Result { success, response ->
 
@@ -33,25 +37,33 @@ class PrismRepository(context: Context) {
 
                 try {
                     val array = JSONArray(response)
-                    val posts = mutableListOf<PrismPost>()
+                    val result = mutableListOf<PrismPost>()
 
                     for (i in 0 until array.length()) {
                         val item = array.optJSONObject(i) ?: continue
 
-                        posts.add(
+                        result.add(
                             PrismPost(
                                 id = item.optString("id"),
-                                userId = item.optString("user_id"),
-                                content = item.optString("content"),
+                                authorId = item.optString("author_id"),
+                                body = item.optString("body"),
+                                visibility = item.optString(
+                                    "visibility",
+                                    "public"
+                                ),
                                 createdAt = item.optString("created_at")
                             )
                         )
                     }
 
-                    callback(true, posts, "Feed updated.")
+                    callback(true, result, "Feed updated.")
 
                 } catch (e: Exception) {
-                    callback(false, emptyList(), "Unable to read posts.")
+                    callback(
+                        false,
+                        emptyList(),
+                        "Unable to read the feed response."
+                    )
                 }
             }
         )
@@ -62,14 +74,14 @@ class PrismRepository(context: Context) {
         callback: (Boolean, String) -> Unit
     ) {
 
-        val cleanContent = content.trim()
+        val clean = content.trim()
 
-        if (cleanContent.isEmpty()) {
+        if (clean.isEmpty()) {
             callback(false, "Write something before publishing.")
             return
         }
 
-        val prefs = appContext.getSharedPreferences(
+        val prefs = app.getSharedPreferences(
             PrismConfig.PREFS,
             Context.MODE_PRIVATE
         )
@@ -85,11 +97,12 @@ class PrismRepository(context: Context) {
         }
 
         val body = JSONObject()
-            .put("user_id", userId)
-            .put("content", cleanContent)
+            .put("author_id", userId)
+            .put("body", clean)
+            .put("visibility", "public")
 
         PrismApi.post(
-            appContext,
+            app,
             "posts",
             body,
             PrismApi.Result { success, response ->
