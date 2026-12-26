@@ -12,8 +12,8 @@ public class SplashActivity extends Activity {
         if (isFinishing() || isDestroyed()) return;
         android.content.SharedPreferences prefs = getSharedPreferences(PrismConfig.PREFS, MODE_PRIVATE);
         boolean onboarded = prefs.getBoolean("onboarding_done", false);
-        String access = prefs.getString(PrismConfig.ACCESS_TOKEN, "");
-        String refresh = prefs.getString(PrismConfig.REFRESH_TOKEN, "");
+        String access = PrismSecureStore.get(this, PrismConfig.ACCESS_TOKEN);
+        String refresh = PrismSecureStore.get(this, PrismConfig.REFRESH_TOKEN);
         boolean loggedIn = access != null && !access.trim().isEmpty() && refresh != null && !refresh.trim().isEmpty();
         Class<?> destination = loggedIn ? NativeMainActivity.class : (onboarded ? AuthActivity.class : OnboardingActivity.class);
         startActivity(new Intent(this, destination));
