@@ -14,7 +14,7 @@ public class AuthActivity extends Activity {
 
     private EditText email, password, username;
     private TextView heading, switchMode, status;
-    private Button submit, showPass;
+    private Button submit, showPass, demoButton;
 
     private boolean registering = false;
     private boolean visible = false;
@@ -120,6 +120,19 @@ public class AuthActivity extends Activity {
 
         page.addView(submit, bp);
 
+        demoButton = new Button(this);
+        demoButton.setText("Explore with Demo Account");
+        demoButton.setAllCaps(false);
+        demoButton.setTextColor(0xFF70E8FF);
+        demoButton.setBackgroundTintList(
+                android.content.res.ColorStateList.valueOf(0xFF14243A)
+        );
+        LinearLayout.LayoutParams dpButton =
+                new LinearLayout.LayoutParams(-1, dp(52));
+        dpButton.topMargin = dp(10);
+        page.addView(demoButton, dpButton);
+        demoButton.setOnClickListener(v -> enterDemo());
+
         switchMode = label(
                 "New to PRISM? Create account",
                 14,
@@ -133,6 +146,21 @@ public class AuthActivity extends Activity {
 
         submit.setOnClickListener(v -> authenticate());
         switchMode.setOnClickListener(v -> toggle());
+    }
+
+    private void enterDemo() {
+        if (busy) return;
+        getSharedPreferences(PrismConfig.PREFS, MODE_PRIVATE).edit()
+                .putBoolean("demo_mode", true)
+                .putBoolean("onboarding_done", true)
+                .putString(PrismConfig.USER_EMAIL, "demo@prism.local")
+                .putString("demo_display_name", "Demo Member")
+                .apply();
+        PrismSecureStore.clear(this);
+        Intent intent = new Intent(this, NativeMainActivity.class);
+        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+        startActivity(intent);
+        finish();
     }
 
     private void toggle() {
