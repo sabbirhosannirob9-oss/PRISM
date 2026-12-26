@@ -58,5 +58,15 @@ public final class PrismSecureStore {
     }
 
     public static void remove(Context context,String name){prefs(context).edit().remove(name).apply();}
+
+    public static void clear(Context context) {
+        prefs(context).edit().clear().apply();
+        try {
+            KeyStore ks=KeyStore.getInstance("AndroidKeyStore");
+            ks.load(null);
+            if(ks.containsAlias(ALIAS)) ks.deleteEntry(ALIAS);
+        } catch(Exception ignored) {}
+    }
+
     private static SharedPreferences prefs(Context c){return c.getApplicationContext().getSharedPreferences(STORE,Context.MODE_PRIVATE);}
 }
