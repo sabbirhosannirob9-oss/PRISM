@@ -25,7 +25,8 @@ import java.util.List;
 /** Lightweight, fully native PRISM dating/discovery frontend for Android 6+. */
 public class NativeMainActivity extends Activity {
     private static final ExecutorService PHOTO_IO=Executors.newFixedThreadPool(2);
-    private static final int PICK_PROFILE_IMAGE=6101;\n    private static final int BG=0xFF070D18, PANEL=0xFF101B2B, PANEL2=0xFF14243A,
+    private static final int PICK_PROFILE_IMAGE=6101;
+    private static final int BG=0xFF070D18, PANEL=0xFF101B2B, PANEL2=0xFF14243A,
             CYAN=0xFF70E8FF, MUTED=0xFF9AACC1, WHITE=Color.WHITE, GREEN=0xFF58D6B2;
     private FrameLayout host; private LinearLayout root, content; private PrismNavigation nav;
     private int tab=0, profileIndex=0, likes=0; private boolean premium=false, verified=false;
@@ -133,6 +134,7 @@ public class NativeMainActivity extends Activity {
             });
         }
     }
-\n    private void signOut(){new AlertDialog.Builder(this).setTitle("Sign out?").setMessage("You can sign in again at any time.").setNegativeButton("Cancel",null).setPositiveButton("Sign out",(d,w)->{getSharedPreferences(PrismConfig.PREFS,MODE_PRIVATE).edit().clear().apply();Intent i=new Intent(this,AuthActivity.class);i.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TASK);startActivity(i);finish();}).show();}
+
+    private void signOut(){new AlertDialog.Builder(this).setTitle("Sign out?").setMessage("You can sign in again at any time.").setNegativeButton("Cancel",null).setPositiveButton("Sign out",(d,w)->{getSharedPreferences(PrismConfig.PREFS,MODE_PRIVATE).edit().clear().apply();Intent i=new Intent(this,AuthActivity.class);i.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TASK);startActivity(i);finish();}).show();}
     @Override public void onBackPressed(){if(!openChat.isEmpty()){openChat="";render();}else if(tab!=0){tab=0;render();}else super.onBackPressed();}
 }
