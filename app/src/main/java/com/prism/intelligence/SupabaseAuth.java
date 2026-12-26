@@ -186,14 +186,11 @@ public final class SupabaseAuth {
                                         Context.MODE_PRIVATE
                                 );
 
+                        PrismSecureStore.put(app, PrismConfig.ACCESS_TOKEN, token);
+                        PrismSecureStore.put(app, PrismConfig.REFRESH_TOKEN, refresh);
                         prefs.edit()
-                                .putString(PrismConfig.ACCESS_TOKEN, token)
-                                .putString(PrismConfig.REFRESH_TOKEN, refresh)
                                 .putString(PrismConfig.USER_ID, userId)
-                                .putString(
-                                        PrismConfig.USER_EMAIL,
-                                        body.optString("email", "")
-                                )
+                                .putString(PrismConfig.USER_EMAIL, body.optString("email", ""))
                                 .apply();
 
                         deliver(
