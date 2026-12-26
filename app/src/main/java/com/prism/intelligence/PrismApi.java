@@ -39,7 +39,7 @@ public final class PrismApi {
 
     private static HttpResult perform(Context c,String method,String path,JSONObject data,String prefer,boolean retry){
         SharedPreferences prefs=c.getSharedPreferences(PrismConfig.PREFS,Context.MODE_PRIVATE);
-        String token=prefs.getString(PrismConfig.ACCESS_TOKEN,"");
+        String token=PrismSecureStore.get(c,PrismConfig.ACCESS_TOKEN);
         if(token.isEmpty()) token=PrismConfig.SUPABASE_PUBLISHABLE_KEY;
         HttpResult first=send(method,path,data,prefer,token);
         if(first.code==401 && retry){
@@ -51,14 +51,14 @@ public final class PrismApi {
                 else refreshed=refresh(c,prefs);
             }
             if(refreshed!=null&&!refreshed.isEmpty()) return send(method,path,data,prefer,refreshed);
-            prefs.edit().remove(PrismConfig.ACCESS_TOKEN).remove(PrismConfig.REFRESH_TOKEN).remove(PrismConfig.USER_ID).apply();
+            PrismSecureStore.remove(c,PrismConfig.ACCESS_TOKEN);\n            PrismSecureStore.remove(c,PrismConfig.REFRESH_TOKEN);\n            prefs.edit().remove(PrismConfig.USER_ID).apply();
             return new HttpResult(401,"SESSION_EXPIRED");
         }
         return first;
     }
 
     private static String refresh(Context c,SharedPreferences prefs){
-        String refresh=prefs.getString(PrismConfig.REFRESH_TOKEN,"");
+        String refresh=PrismSecureStore.get(c,PrismConfig.REFRESH_TOKEN);
         if(refresh.isEmpty()) return null;
         JSONObject body=new JSONObject();
         try{body.put("refresh_token",refresh);}catch(Exception ignored){}
@@ -70,7 +70,7 @@ public final class PrismApi {
             String nextRefresh=j.optString("refresh_token",refresh);
             JSONObject user=j.optJSONObject("user");
             if(access.isEmpty()) return null;
-            SharedPreferences.Editor e=prefs.edit().putString(PrismConfig.ACCESS_TOKEN,access).putString(PrismConfig.REFRESH_TOKEN,nextRefresh);
+            PrismSecureStore.put(c,PrismConfig.ACCESS_TOKEN,access);\n            PrismSecureStore.put(c,PrismConfig.REFRESH_TOKEN,nextRefresh);\n            SharedPreferences.Editor e=prefs.edit();
             if(user!=null&&!user.optString("id","").isEmpty()) e.putString(PrismConfig.USER_ID,user.optString("id"));
             e.apply();
             return access;
