@@ -218,7 +218,7 @@ public class AuthActivity extends Activity {
 
             PrismPush.register(this);
 
-            Intent intent = new Intent(this, ComposeActivity.class);
+            Intent intent = new Intent(this, NativeMainActivity.class);
             intent.setFlags(
                     Intent.FLAG_ACTIVITY_NEW_TASK |
                     Intent.FLAG_ACTIVITY_CLEAR_TASK
