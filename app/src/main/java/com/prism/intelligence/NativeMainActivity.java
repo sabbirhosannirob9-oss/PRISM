@@ -129,6 +129,7 @@ public class NativeMainActivity extends Activity {
         LinearLayout status=row();status.addView(text("Curated demo profiles",12,muted(),false),new LinearLayout.LayoutParams(0,-2,1));status.addView(text("● Demo mode",10,GREEN,true));p.addView(status);gap(p,12);
         int ix=profileIndex%names.length;
         if(contains("demo_passes",ix)||contains("demo_likes",ix)){profileIndex=findNextAvailable();prefs.edit().putInt("demo_profile_index",profileIndex).apply();ix=profileIndex;}
+        final int cardIndex=ix;
         LinearLayout profile=column();profile.setBackground(shape(panel(),0xFF31516B,22));pad(profile,13,13,13,13);
         FrameLayout photo=new FrameLayout(this);photo.setBackground(shape(0xFF1A3B51,0xFF2A5B70,18));photo.setMinimumHeight(dp(300));
         ImageView portrait=new ImageView(this);portrait.setScaleType(ImageView.ScaleType.CENTER_CROP);portrait.setImageResource(portraits[ix%portraits.length]);photo.addView(portrait,new FrameLayout.LayoutParams(-1,-1));
@@ -138,11 +139,11 @@ public class NativeMainActivity extends Activity {
         gap(profile,5);profile.addView(text(cities[ix],11,muted(),false));gap(profile,10);profile.addView(text(bios[ix],13,ink(),false));gap(profile,10);profile.addView(text("Interests  ·  Travel  ·  Music  ·  Coffee",11,CYAN,true));p.addView(profile);gap(p,12);
         LinearLayout actions=row();TextView pass=button("✕  Pass",false),like=button("♥  Like",true),boost=button("✦",false);
         actions.addView(pass,new LinearLayout.LayoutParams(0,dp(49),1));LinearLayout.LayoutParams ml=new LinearLayout.LayoutParams(0,dp(49),1);ml.setMargins(dp(7),0,dp(7),0);actions.addView(like,ml);actions.addView(boost,new LinearLayout.LayoutParams(dp(52),dp(49)));p.addView(actions);
-        pass.setOnClickListener(v->{addIndex("demo_passes",ix);nextProfile();});
-        like.setOnClickListener(v->sendDemoLike(ix));
+        pass.setOnClickListener(v->{addIndex("demo_passes",cardIndex);nextProfile();});
+        like.setOnClickListener(v->sendDemoLike(cardIndex));
         boost.setOnClickListener(v->{if(!premium)showPremium();else{prefs.edit().putInt("demo_boosts",count("demo_boosts")+1).apply();toast("Demo boost activated.");}});
         gap(p,12);TextView hint=text("Swipe left to pass · Swipe right to like. Your choices are saved on this phone only.",10,muted(),false);p.addView(hint);
-        photo.setOnTouchListener(new View.OnTouchListener(){float downX,downY;public boolean onTouch(View v,android.view.MotionEvent e){if(e.getAction()==0){downX=e.getX();downY=e.getY();return true;}if(e.getAction()==1){float dx=e.getX()-downX;if(Math.abs(dx)>dp(45)){if(dx>0)sendDemoLike(ix);else{addIndex("demo_passes",ix);nextProfile();}return true;}return true;}return true;}});
+        photo.setOnTouchListener(new View.OnTouchListener(){float downX,downY;public boolean onTouch(View v,android.view.MotionEvent e){if(e.getAction()==0){downX=e.getX();downY=e.getY();return true;}if(e.getAction()==1){float dx=e.getX()-downX;if(Math.abs(dx)>dp(45)){if(dx>0)sendDemoLike(cardIndex);else{addIndex("demo_passes",cardIndex);nextProfile();}return true;}return true;}return true;}});
     }
     private int findNextAvailable(){for(int i=0;i<names.length;i++){int n=(profileIndex+i)%names.length;if(!contains("demo_passes",n)&&!contains("demo_likes",n))return n;}return 0;}
     private void nextProfile(){profileIndex=findNextAvailable();prefs.edit().putInt("demo_profile_index",profileIndex).apply();render();}
