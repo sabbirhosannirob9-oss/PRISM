@@ -9,6 +9,14 @@ import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
+import android.view.MotionEvent;
+import android.net.Uri;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import android.view.ViewGroup;
 import android.widget.*;
 import java.util.ArrayList;
@@ -16,7 +24,7 @@ import java.util.List;
 
 /** Lightweight, fully native PRISM dating/discovery frontend for Android 6+. */
 public class NativeMainActivity extends Activity {
-    private static final int BG=0xFF070D18, PANEL=0xFF101B2B, PANEL2=0xFF14243A,
+    private static final ExecutorService PHOTO_IO=Executors.newFixedThreadPool(2);\n    private static final int PICK_PROFILE_IMAGE=6101;\n    private static final int BG=0xFF070D18, PANEL=0xFF101B2B, PANEL2=0xFF14243A,
             CYAN=0xFF70E8FF, MUTED=0xFF9AACC1, WHITE=Color.WHITE, GREEN=0xFF58D6B2;
     private FrameLayout host; private LinearLayout root, content; private PrismNavigation nav;
     private int tab=0, profileIndex=0, likes=0; private boolean premium=false, verified=false;
@@ -55,7 +63,19 @@ public class NativeMainActivity extends Activity {
     private View avatar(String name,int size){TextView a=text(name.substring(0,1).toUpperCase(),25,CYAN,true);a.setGravity(Gravity.CENTER);a.setBackground(shape(0xFF1B3A50,0xFF32647A,100));a.setLayoutParams(new LinearLayout.LayoutParams(size,size));return a;}
     private void renderDiscover(){ScrollView s=scroll();LinearLayout p=page(s);header(p,"DISCOVER","People worth meeting","Filters",()->filters());LinearLayout r=row();r.addView(text("Curated for your vibe",13,MUTED,false),new LinearLayout.LayoutParams(0,-2,1));r.addView(text("● Online now",11,GREEN,true));p.addView(r);gap(p,14);
         int ix=profileIndex%names.length;LinearLayout profile=column();profile.setBackground(shape(0xFF13243A,0xFF31516B,24));pad(profile,18,18,18,18);
-        FrameLayout photo=new FrameLayout(this);photo.setBackground(shape(0xFF1A3B51,0xFF2A5B70,20));photo.setMinimumHeight(dp(280));LinearLayout art=column();art.setGravity(Gravity.CENTER);art.addView(text(names[ix].substring(0,1),94,0xFF8BEAFF,true));art.addView(text("PROFILE PHOTO",10,0xFFB6D9E6,true));photo.addView(art,new FrameLayout.LayoutParams(-1,-1));TextView tag=text("✦  PRISM PICK",10,BG,true);tag.setGravity(Gravity.CENTER);tag.setBackground(shape(CYAN,0,12));FrameLayout.LayoutParams tp=new FrameLayout.LayoutParams(-2,dp(30),Gravity.TOP|Gravity.LEFT);tp.setMargins(dp(12),dp(12),0,0);photo.addView(tag,tp);profile.addView(photo);gap(profile,15);
+        FrameLayout photo=new FrameLayout(this);photo.setBackground(shape(0xFF1A3B51,0xFF2A5B70,20));photo.setMinimumHeight(dp(280));LinearLayout art=column();art.setGravity(Gravity.CENTER);art.addView(text(names[ix].substring(0,1),94,0xFF8BEAFF,true));art.addView(text("PROFILE PHOTO",10,0xFFB6D9E6,true));photo.addView(art,new FrameLayout.LayoutParams(-1,-1));
+        final float[] touchStart=new float[2];
+        photo.setOnTouchListener((v,event)->{
+            if(event.getAction()==MotionEvent.ACTION_DOWN){touchStart[0]=event.getX();touchStart[1]=event.getY();return true;}
+            if(event.getAction()==MotionEvent.ACTION_UP){
+                float dx=event.getX()-touchStart[0],dy=event.getY()-touchStart[1];
+                if(Math.abs(dx)>dp(55)){if(dx>0){likes++;Toast.makeText(this,"Like saved in preview.",Toast.LENGTH_SHORT).show();}nextProfile();return true;}
+                if(dy<-dp(55)){if(!premium)showPremium();else Toast.makeText(this,"Boost preview activated.",Toast.LENGTH_SHORT).show();return true;}
+                return true;
+            }
+            return true;
+        });
+        TextView tag=text("✦  PRISM PICK",10,BG,true);tag.setGravity(Gravity.CENTER);tag.setBackground(shape(CYAN,0,12));FrameLayout.LayoutParams tp=new FrameLayout.LayoutParams(-2,dp(30),Gravity.TOP|Gravity.LEFT);tp.setMargins(dp(12),dp(12),0,0);photo.addView(tag,tp);profile.addView(photo);gap(profile,15);
         LinearLayout nameRow=row();nameRow.addView(text(names[ix]+", "+ages[ix],24,WHITE,true),new LinearLayout.LayoutParams(0,-2,1));nameRow.addView(text("✓ VERIFIED",10,GREEN,true));profile.addView(nameRow);gap(profile,5);profile.addView(text(cities[ix],12,MUTED,false));gap(profile,12);profile.addView(text(bios[ix],14,0xFFD4DFEA,false));gap(profile,12);profile.addView(text("Interests  ·  Travel  ·  Music  ·  Coffee",11,CYAN,true));p.addView(profile);gap(p,15);
         LinearLayout actions=row();TextView pass=button("✕  Pass",false),like=button("♥  Like",true),boost=button("✦",false);actions.addView(pass,new LinearLayout.LayoutParams(0,dp(52),1));LinearLayout.LayoutParams ml=new LinearLayout.LayoutParams(0,dp(52),1);ml.setMargins(dp(8),0,dp(8),0);actions.addView(like,ml);actions.addView(boost,new LinearLayout.LayoutParams(dp(54),dp(52)));p.addView(actions);
         pass.setOnClickListener(v->nextProfile());like.setOnClickListener(v->{likes++;new AlertDialog.Builder(this).setTitle("Like sent").setMessage("Your like has been saved in this demo experience. A match happens when both people like each other.").setPositiveButton("Continue",(d,w)->nextProfile()).show();});boost.setOnClickListener(v->{if(!premium)showPremium();else{new AlertDialog.Builder(this).setMessage("Your profile boost is ready.").setPositiveButton("OK",null).show();}});
@@ -70,12 +90,47 @@ public class NativeMainActivity extends Activity {
     private void renderMessages(){ScrollView s=scroll();LinearLayout p=page(s);header(p,"YOUR CONNECTIONS","Messages","New",()->Toast.makeText(this,"New conversations appear after a mutual match.",Toast.LENGTH_SHORT).show());LinearLayout empty=column();empty.setGravity(Gravity.CENTER);pad(empty,18,45,18,45);empty.setBackground(shape(PANEL,0xFF20364B,22));empty.addView(avatar("P",dp(76)));gap(empty,16);empty.addView(text("Your story starts with a match.",19,WHITE,true));gap(empty,8);TextView sub=text("When you and someone like each other, your conversation will appear here.",13,MUTED,false);sub.setGravity(Gravity.CENTER);empty.addView(sub);gap(empty,16);TextView discover=button("Discover people",true);empty.addView(discover);discover.setOnClickListener(v->{tab=1;render();});p.addView(empty);gap(p,20);section(p,"Preview conversations",null,null);for(int i=0;i<2;i++){final int ix=i;LinearLayout item=row();item.setBackground(shape(PANEL,0xFF20364B,17));pad(item,13,13,13,13);item.addView(avatar(names[ix],dp(48)));LinearLayout info=column();pad(info,12,0,0,0);info.addView(text(names[ix]+" · Sample",14,WHITE,true));info.addView(text("A conversation preview is not connected.",11,MUTED,false));item.addView(info,new LinearLayout.LayoutParams(0,-2,1));p.addView(item);gap(p,8);item.setOnClickListener(v->{openChat=names[ix];render();});}}
     private void renderChat(String name){LinearLayout top=row();pad(top,16,12,16,12);TextView back=button("‹",false);top.addView(back);back.setOnClickListener(v->{openChat="";render();});LinearLayout who=column();pad(who,12,0,0,0);who.addView(text(name,17,WHITE,true));who.addView(text("Sample conversation",10,MUTED,false));top.addView(who);content.addView(top);View line=new View(this);line.setBackgroundColor(0xFF20364B);content.addView(line,new LinearLayout.LayoutParams(-1,dp(1)));LinearLayout messages=column();pad(messages,16,16,16,16);content.addView(messages,new LinearLayout.LayoutParams(-1,0,1));messages.addView(text("This is a conversation preview. Real-time messaging becomes active when the matching conversation service is connected.",12,MUTED,false));gap(messages,20);bubble(messages,"Hi! Nice to meet you.",false);bubble(messages,"Hey! Great to connect.",true);gap(messages,12);LinearLayout composer=row();pad(composer,12,8,12,8);EditText input=new EditText(this);input.setSingleLine(true);input.setHint("Write a message…");input.setTextColor(WHITE);input.setHintTextColor(MUTED);input.setBackground(shape(PANEL,0,18));pad(input,12,0,12,0);composer.addView(input,new LinearLayout.LayoutParams(0,dp(48),1));TextView send=button("Send",true);LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(-2,dp(48));sp.setMargins(dp(8),0,0,0);composer.addView(send,sp);content.addView(composer);send.setOnClickListener(v->{String value=input.getText().toString().trim();if(value.isEmpty())return;bubble(messages,value,true);input.setText("");Toast.makeText(this,"Preview only — message not sent to a server.",Toast.LENGTH_SHORT).show();});}
     private void bubble(LinearLayout p,String value,boolean mine){TextView b=text(value,13,WHITE,false);pad(b,14,10,14,10);b.setBackground(shape(mine?0xFF14536A:PANEL2,0,16));LinearLayout wrap=row();wrap.setGravity(mine?Gravity.RIGHT:Gravity.LEFT);wrap.addView(b);p.addView(wrap);gap(p,8);}
-    private void renderProfile(){ScrollView s=scroll();LinearLayout p=page(s);header(p,"YOUR IDENTITY","Profile","Edit",()->editProfile());LinearLayout hero=column();hero.setGravity(Gravity.CENTER);pad(hero,20,20,20,20);hero.setBackground(shape(PANEL,0xFF20364B,22));hero.addView(avatar(displayName,dp(82)));gap(hero,12);hero.addView(text(displayName,21,WHITE,true));hero.addView(text(verified?"✓ Verified member":"Complete your profile to build trust",12,verified?GREEN:MUTED,false));gap(hero,14);TextView edit=button("Edit profile",false);hero.addView(edit);edit.setOnClickListener(v->editProfile());p.addView(hero);gap(p,18);
+    private void renderProfile(){ScrollView s=scroll();LinearLayout p=page(s);header(p,"YOUR IDENTITY","Profile","Edit",()->editProfile());LinearLayout hero=column();hero.setGravity(Gravity.CENTER);pad(hero,20,20,20,20);hero.setBackground(shape(PANEL,0xFF20364B,22));hero.addView(profileAvatar(dp(82)));gap(hero,12);hero.addView(text(displayName,21,WHITE,true));hero.addView(text(verified?"✓ Verified member":"Complete your profile to build trust",12,verified?GREEN:MUTED,false));gap(hero,14);TextView edit=button("Edit profile",false);hero.addView(edit);edit.setOnClickListener(v->editProfile());p.addView(hero);gap(p,18);
         feature(p,"01","Profile details","Photos, bio, interests and prompts.");feature(p,"02","Verification","Build trust with profile verification.");feature(p,"03","Privacy & safety","Control visibility, block and report.");feature(p,"04","Notifications","Manage likes, matches and messages.");feature(p,"05","Membership",""+(premium?"PRISM Plus active":"Free membership"));gap(p,12);
-        TextView verify=button(verified?"Verified ✓":"Start profile verification",false);p.addView(verify);verify.setOnClickListener(v->new AlertDialog.Builder(this).setTitle("Profile verification").setMessage("Verification requires a secure identity/photo verification provider. This preview does not claim to verify your identity.").setPositiveButton("Got it",null).show());
+        TextView photo=button("Change profile photo",false);p.addView(photo);photo.setOnClickListener(v->{Intent pick=new Intent(Intent.ACTION_GET_CONTENT);pick.setType("image/*");startActivityForResult(Intent.createChooser(pick,"Choose profile photo"),PICK_PROFILE_IMAGE);});\n        TextView verify=button(verified?"Verified ✓":"Start profile verification",false);p.addView(verify);verify.setOnClickListener(v->new AlertDialog.Builder(this).setTitle("Profile verification").setMessage("Verification requires a secure identity/photo verification provider. This preview does not claim to verify your identity.").setPositiveButton("Got it",null).show());
         TextView safety=button("Safety centre",false);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(48));lp.topMargin=dp(9);p.addView(safety,lp);safety.setOnClickListener(v->new AlertDialog.Builder(this).setTitle("Stay safe on PRISM").setMessage("• Keep personal and financial information private.\n• Meet in a public place.\n• Tell someone you trust about your plans.\n• Block or report suspicious behaviour.").setPositiveButton("Close",null).show());
         TextView logout=button("Sign out",false);lp=new LinearLayout.LayoutParams(-1,dp(48));lp.topMargin=dp(9);p.addView(logout,lp);logout.setOnClickListener(v->signOut());}
-    private void editProfile(){EditText field=new EditText(this);field.setText(displayName);field.setHint("Display name");new AlertDialog.Builder(this).setTitle("Edit your profile").setView(field).setNegativeButton("Cancel",null).setPositiveButton("Save",(d,w)->{String n=field.getText().toString().trim();if(!n.isEmpty())displayName=n;render();}).show();}
-    private void signOut(){new AlertDialog.Builder(this).setTitle("Sign out?").setMessage("You can sign in again at any time.").setNegativeButton("Cancel",null).setPositiveButton("Sign out",(d,w)->{getSharedPreferences(PrismConfig.PREFS,MODE_PRIVATE).edit().clear().apply();Intent i=new Intent(this,AuthActivity.class);i.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TASK);startActivity(i);finish();}).show();}
+    private void editProfile(){EditText field=new EditText(this);field.setText(displayName);field.setHint("Display name");new AlertDialog.Builder(this).setTitle("Edit your profile").setView(field).setNegativeButton("Cancel",null).setPositiveButton("Save",(d,w)->{String n=field.getText().toString().trim();if(!n.isEmpty()){displayName=n;PrismApi.patch(this,"profiles?id=eq."+getSharedPreferences(PrismConfig.PREFS,MODE_PRIVATE).getString(PrismConfig.USER_ID,""),PrismApi.obj("display_name",n),(ok,r)->Toast.makeText(this,ok?"Profile updated.":"Saved locally; profile sync failed.",Toast.LENGTH_SHORT).show());}render();}).show();}
+
+    private View profileAvatar(int size){
+        String url=getSharedPreferences(PrismConfig.PREFS,MODE_PRIVATE).getString("profile_photo_url","");
+        if(url.isEmpty())return avatar(displayName,size);
+        ImageView image=new ImageView(this);
+        image.setLayoutParams(new LinearLayout.LayoutParams(size,size));
+        image.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        image.setBackground(shape(PANEL2,0xFF32647A,100));
+        image.setClipToOutline(true);
+        PHOTO_IO.execute(()->{
+            HttpURLConnection connection=null;
+            try{
+                connection=(HttpURLConnection)new URL(url).openConnection();
+                connection.setConnectTimeout(10000);connection.setReadTimeout(12000);
+                Bitmap bitmap=BitmapFactory.decodeStream(connection.getInputStream());
+                if(bitmap!=null)image.post(()->image.setImageBitmap(bitmap));
+            }catch(Exception ignored){}finally{if(connection!=null)connection.disconnect();}
+        });
+        return image;
+    }
+
+    @Override protected void onActivityResult(int requestCode,int resultCode,Intent data){
+        super.onActivityResult(requestCode,resultCode,data);
+        if(requestCode==PICK_PROFILE_IMAGE&&resultCode==RESULT_OK&&data!=null&&data.getData()!=null){
+            Toast.makeText(this,"Uploading profile photo…",Toast.LENGTH_SHORT).show();
+            PrismMediaUploader.upload(this,data.getData(),"profiles",(ok,url)->{
+                if(!ok){Toast.makeText(this,url,Toast.LENGTH_LONG).show();return;}
+                String id=getSharedPreferences(PrismConfig.PREFS,MODE_PRIVATE).getString(PrismConfig.USER_ID,"");
+                PrismApi.patch(this,"profiles?id=eq."+id,PrismApi.obj("avatar_url",url),(saved,message)->{
+                    if(saved){getSharedPreferences(PrismConfig.PREFS,MODE_PRIVATE).edit().putString("profile_photo_url",url).apply();Toast.makeText(this,"Profile photo updated.",Toast.LENGTH_SHORT).show();render();}
+                    else Toast.makeText(this,"Photo uploaded but profile sync failed: "+message,Toast.LENGTH_LONG).show();
+                });
+            });
+        }
+    }
+\n    private void signOut(){new AlertDialog.Builder(this).setTitle("Sign out?").setMessage("You can sign in again at any time.").setNegativeButton("Cancel",null).setPositiveButton("Sign out",(d,w)->{getSharedPreferences(PrismConfig.PREFS,MODE_PRIVATE).edit().clear().apply();Intent i=new Intent(this,AuthActivity.class);i.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TASK);startActivity(i);finish();}).show();}
     @Override public void onBackPressed(){if(!openChat.isEmpty()){openChat="";render();}else if(tab!=0){tab=0;render();}else super.onBackPressed();}
 }
