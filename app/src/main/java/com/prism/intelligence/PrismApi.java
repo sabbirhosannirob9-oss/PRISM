@@ -45,13 +45,15 @@ public final class PrismApi {
         if(first.code==401 && retry){
             String refreshed;
             synchronized(SESSION_LOCK){
-                String current=prefs.getString(PrismConfig.ACCESS_TOKEN,"");
+                String current=PrismSecureStore.get(c,PrismConfig.ACCESS_TOKEN);
                 // Another request may already have rotated the token while this request was in flight.
                 if(!current.isEmpty()&&!current.equals(token)) refreshed=current;
                 else refreshed=refresh(c,prefs);
             }
             if(refreshed!=null&&!refreshed.isEmpty()) return send(method,path,data,prefer,refreshed);
-            PrismSecureStore.remove(c,PrismConfig.ACCESS_TOKEN);\n            PrismSecureStore.remove(c,PrismConfig.REFRESH_TOKEN);\n            prefs.edit().remove(PrismConfig.USER_ID).apply();
+            PrismSecureStore.remove(c,PrismConfig.ACCESS_TOKEN);
+            PrismSecureStore.remove(c,PrismConfig.REFRESH_TOKEN);
+            prefs.edit().remove(PrismConfig.USER_ID).apply();
             return new HttpResult(401,"SESSION_EXPIRED");
         }
         return first;
@@ -70,7 +72,9 @@ public final class PrismApi {
             String nextRefresh=j.optString("refresh_token",refresh);
             JSONObject user=j.optJSONObject("user");
             if(access.isEmpty()) return null;
-            PrismSecureStore.put(c,PrismConfig.ACCESS_TOKEN,access);\n            PrismSecureStore.put(c,PrismConfig.REFRESH_TOKEN,nextRefresh);\n            SharedPreferences.Editor e=prefs.edit();
+            PrismSecureStore.put(c,PrismConfig.ACCESS_TOKEN,access);
+            PrismSecureStore.put(c,PrismConfig.REFRESH_TOKEN,nextRefresh);
+            SharedPreferences.Editor e=prefs.edit();
             if(user!=null&&!user.optString("id","").isEmpty()) e.putString(PrismConfig.USER_ID,user.optString("id"));
             e.apply();
             return access;
