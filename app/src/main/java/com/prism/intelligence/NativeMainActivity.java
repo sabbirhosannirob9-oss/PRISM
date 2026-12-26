@@ -242,3 +242,5 @@ public class NativeMainActivity extends Activity {
     private void toast(String value){Toast.makeText(this,value,Toast.LENGTH_SHORT).show();}
     @Override public void onBackPressed(){if(!openChat.isEmpty()){openChat="";render();}else if(tab!=0){tab=0;render();}else super.onBackPressed();}
 }
+
+// Demo experience is intentionally offline and uses on-device state only.
