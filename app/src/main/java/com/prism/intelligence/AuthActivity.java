@@ -199,10 +199,7 @@ public class AuthActivity extends Activity {
                 return;
             }
 
-            String token = getSharedPreferences(
-                    PrismConfig.PREFS,
-                    MODE_PRIVATE
-            ).getString(PrismConfig.ACCESS_TOKEN, "");
+            String token = PrismSecureStore.get(this, PrismConfig.ACCESS_TOKEN);
 
             if (token == null || token.isEmpty()) {
                 status.setText(message);
