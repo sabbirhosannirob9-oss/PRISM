@@ -36,7 +36,14 @@ public class NativeMainActivity extends Activity {
     private final String[] cities={"Dhaka · 3 km away","Dhanmondi · 5 km away","Uttara · 8 km away","Mirpur · 6 km away","Gulshan · 4 km away"};
     private final String[] bios={"Creative mind. Coffee person. Always up for a meaningful conversation.","Books, late-night walks and discovering new places.","Building a life I love, one little adventure at a time.","Art, music and honest conversations. Here for something real.","Curious soul. Weekend explorer. Let's talk about everything."};
 
-    @Override protected void onCreate(Bundle b){super.onCreate(b);getWindow().setStatusBarColor(BG);getWindow().setNavigationBarColor(BG);showApp();}
+    @Override protected void onCreate(Bundle b){
+        super.onCreate(b);
+        getWindow().setStatusBarColor(BG);
+        getWindow().setNavigationBarColor(BG);
+        android.content.SharedPreferences prefs=getSharedPreferences(PrismConfig.PREFS,MODE_PRIVATE);
+        if(prefs.getBoolean("demo_mode",false)) displayName=prefs.getString("demo_display_name","Demo Member");
+        showApp();
+    }
     private int dp(float v){return (int)(v*getResources().getDisplayMetrics().density+.5f);}
     private GradientDrawable shape(int color,int stroke,int radius){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(radius));if(stroke!=0)d.setStroke(dp(1),stroke);return d;}
     private TextView text(String s,int size,int color,boolean bold){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);if(bold)t.setTypeface(Typeface.DEFAULT,Typeface.BOLD);return t;}
